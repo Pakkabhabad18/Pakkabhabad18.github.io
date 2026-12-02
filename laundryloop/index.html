@@ -1,0 +1,520 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LaundryLoop Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: phone-frame student app on the left, steward desk + test script on the right; stacks on phones */
+:root{
+  --bg:#e9f0f0; --surface:#ffffff; --surface2:#f4f8f8; --ink:#13252a; --muted:#56696e; --line:#d2dede;
+  --accent:#0b746f; --accent-soft:#d6efed; --accent-ink:#ffffff;
+  --friction:#b45309; --friction-soft:#fdecd3;
+  --ok:#157a3c; --ok-soft:#dcf3e3; --bad:#b42323; --bad-soft:#fbe1e1; --hold:#7a5a06; --hold-soft:#f8eecb;
+  --plate:#27373b; --plate-ink:#e9f0f0;
+  --f-display:"Outfit",system-ui,sans-serif; --f-body:"Inter",system-ui,sans-serif; --f-mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0c1517; --surface:#132024; --surface2:#182a2f; --ink:#e2edef; --muted:#93a8ac; --line:#29403f;
+  --accent:#3fc3b9; --accent-soft:#163b3a; --accent-ink:#06211f;
+  --friction:#f59e0b; --friction-soft:#3a2a0e; --ok:#4ade80; --ok-soft:#123222; --bad:#f87171; --bad-soft:#3a1717; --hold:#fbbf24; --hold-soft:#3a300f;
+  --plate:#cfdcdd; --plate-ink:#0e1a1c; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0c1517; --surface:#132024; --surface2:#182a2f; --ink:#e2edef; --muted:#93a8ac; --line:#29403f;
+  --accent:#3fc3b9; --accent-soft:#163b3a; --accent-ink:#06211f;
+  --friction:#f59e0b; --friction-soft:#3a2a0e; --ok:#4ade80; --ok-soft:#123222; --bad:#f87171; --bad-soft:#3a1717; --hold:#fbbf24; --hold-soft:#3a300f;
+  --plate:#cfdcdd; --plate-ink:#0e1a1c; color-scheme:dark }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.45}
+.wrap{max-width:1200px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px}
+header.top h1{font-family:var(--f-display);font-size:1.9rem;margin:0;letter-spacing:-.01em}
+header.top p{margin:2px 0 0;color:var(--muted);max-width:60ch}
+.pill-row{display:flex;flex-wrap:wrap;gap:8px}
+.grid{display:grid;grid-template-columns:400px minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 14px;font-weight:600}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ghost{background:transparent}
+.btn.sm{padding:6px 10px;font-size:12.5px;border-radius:8px}
+.btn.block{width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.toggle{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600}
+.toggle input{accent-color:var(--accent)}
+
+/* phone */
+.phone{background:var(--surface);border:1px solid var(--line);border-radius:34px;box-shadow:0 18px 40px -22px rgba(10,40,40,.45);overflow:hidden;display:flex;flex-direction:column;height:780px;max-width:400px;width:100%;margin:0 auto}
+@media (max-width:900px){.phone{height:auto;min-height:640px}}
+.status-bar{display:flex;justify-content:space-between;padding:10px 20px 4px;font-size:12px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.app-head{padding:6px 18px 10px;border-bottom:1px solid var(--line)}
+.app-head .where{font-family:var(--f-display);font-weight:600;font-size:1.15rem}
+.app-head .sub{color:var(--muted);font-size:12.5px}
+.screen{flex:1;overflow-y:auto;padding:14px 16px 18px;display:flex;flex-direction:column;gap:12px}
+.nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--surface2)}
+.nav button{border:0;background:transparent;padding:10px 4px 12px;font-size:11.5px;font-weight:600;color:var(--muted);position:relative}
+.nav button[aria-current="page"]{color:var(--accent)}
+.nav .ico{display:block;font-family:var(--f-mono);font-size:15px;margin-bottom:2px}
+.badge{position:absolute;top:6px;right:22%;background:var(--bad);color:#fff;border-radius:999px;font-size:10px;padding:0 5px;line-height:16px}
+h2.s{font-family:var(--f-display);font-size:1.2rem;margin:0;text-wrap:balance}
+.lead{color:var(--muted);margin:0}
+.card{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface)}
+.card.soft{background:var(--surface2)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stack{display:flex;flex-direction:column;gap:8px}
+.label{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.plate{font-family:var(--f-mono);font-weight:700;background:var(--plate);color:var(--plate-ink);border-radius:6px;padding:2px 7px;letter-spacing:.04em;font-size:12.5px;white-space:nowrap}
+.plate.big{font-size:2.4rem;padding:10px 22px;border-radius:10px;display:inline-block;box-shadow:inset 0 0 0 3px rgba(255,255,255,.15)}
+.mlist{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.m{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:left;background:var(--surface);display:flex;flex-direction:column;gap:6px;min-height:86px}
+.m .st{font-size:12px;font-weight:600}
+.m.free{border-color:var(--ok)} .m.free .st{color:var(--ok)}
+.m.running .st{color:var(--muted)}
+.m.window .st{color:var(--hold)}
+.m.expired{border-color:var(--friction)} .m.expired .st{color:var(--friction)}
+.m.broken{background:var(--bad-soft);border-color:transparent} .m.broken .st{color:var(--bad)}
+.m.unavail{opacity:.6}
+.bar{height:5px;background:var(--line);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.banner{border-radius:12px;padding:10px 12px;font-size:13px;display:flex;gap:10px;align-items:flex-start}
+.banner.info{background:var(--accent-soft)} .banner.warn{background:var(--friction-soft)} .banner.bad{background:var(--bad-soft)} .banner.ok{background:var(--ok-soft)} .banner.hold{background:var(--hold-soft)}
+.banner b{display:block}
+.ann{display:inline-flex;flex-wrap:wrap;gap:4px}
+.chip{font-size:10.5px;font-weight:700;border-radius:6px;padding:2px 6px;letter-spacing:.02em;border:1px dashed var(--accent);color:var(--accent);background:transparent}
+.chip.fr{border-color:var(--friction);color:var(--friction)}
+.opt{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);text-align:left;width:100%}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.opt .grow{flex:1;min-width:0}
+.price{font-family:var(--f-mono);font-weight:700;font-variant-numeric:tabular-nums}
+.big-num{font-family:var(--f-display);font-size:2.6rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.timeline{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:0}
+.timeline li{display:grid;grid-template-columns:22px 1fr;gap:10px;padding-bottom:12px;position:relative}
+.timeline li::before{content:"";position:absolute;left:10px;top:20px;bottom:0;width:2px;background:var(--line)}
+.timeline li:last-child::before{display:none}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center;font-size:11px;font-weight:700}
+.timeline li.done .dot{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.timeline li.now .dot{border-color:var(--accent);color:var(--accent)}
+.timeline .t{font-weight:600}
+.timeline .d{color:var(--muted);font-size:12.5px}
+input[type=text],input[type=number],select{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;width:100%}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.otp{font-family:var(--f-mono);font-size:1.8rem;letter-spacing:.3em;font-weight:700}
+.photo{height:90px;border-radius:10px;border:2px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:12.5px;background:var(--surface2);overflow:hidden}
+.photo img{width:100%;height:100%;object-fit:cover}
+.alerts{display:flex;flex-direction:column;gap:8px}
+.alert{border-left:3px solid var(--accent);background:var(--surface2);border-radius:8px;padding:8px 10px}
+.alert .time{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.ring{width:150px;height:150px;margin:6px auto}
+.ring circle{fill:none;stroke-width:12}
+.center{text-align:center}
+.foot{font-size:11.5px;color:var(--muted)}
+.spin{width:38px;height:38px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:sp 1s linear infinite;margin:10px auto}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+
+/* right panel */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;min-width:0}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--line);background:var(--surface2);overflow-x:auto}
+.tabs button{border:0;background:transparent;padding:12px 16px;font-weight:600;color:var(--muted);white-space:nowrap;border-bottom:3px solid transparent}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.pbody{padding:16px 18px 20px;display:flex;flex-direction:column;gap:14px}
+.pbody h3{font-family:var(--f-display);font-size:1.15rem;margin:0}
+.subtabs{display:flex;flex-wrap:wrap;gap:6px}
+.subtabs button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600}
+.subtabs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+td.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.stat{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px}
+.stat.s0{background:var(--bad-soft);color:var(--bad)} .stat.s1{background:var(--hold-soft);color:var(--hold)} .stat.s2{background:var(--friction-soft);color:var(--friction)} .stat.s3{background:var(--ok-soft);color:var(--ok)}
+.shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:520px){.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.basket{border:1px solid var(--line);border-radius:12px;padding:10px;min-height:96px;display:flex;flex-direction:column;gap:4px;background:var(--surface2)}
+.basket.full{background:var(--hold-soft);border-color:transparent}
+.basket .n{font-family:var(--f-mono);font-weight:700}
+.tasks{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.tasks li b{display:block}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.legend div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.form-grid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:13px;z-index:20;max-width:calc(100% - 32px)}
+[hidden]{display:none!important}
+</style></head><body>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>LaundryLoop</h1>
+      <p>Service prototype for IIIT-H hostel laundry. Use the student app on the left; the Laundry Steward desk on the right reacts to what the student does, and the other way round.</p>
+    </div>
+    <div class="pill-row">
+      <label class="toggle"><input type="checkbox" id="annToggle" checked> Show design notes</label>
+      <button class="btn sm" id="resetBtn">Reset demo</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="phone" aria-label="Student app">
+      <div class="status-bar"><span id="clock">18:40</span><span>Campus Wi-Fi ▪ 82%</span></div>
+      <div class="app-head">
+        <div class="where">Palash · Block B</div>
+        <div class="sub">Room 214 · Laundry Steward desk: Block B ground floor, 8 am–8 pm</div>
+      </div>
+      <div class="screen" id="screen"></div>
+      <nav class="nav" id="nav"></nav>
+    </div>
+
+    <section class="panel" aria-label="Steward desk and test script">
+      <div class="tabs" role="tablist" id="rtabs"></div>
+      <div class="pbody" id="right"></div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+/* Prices as charged in the Laundry Crew app today: Normal ₹70 (36 min), Super ₹120 (47 min), dryer ₹20 */
+const PROGS=[
+ {k:'normal',name:'Normal',price:70,min:36},
+ {k:'super',name:'Super',price:120,min:47}
+];
+const ISSUES=['Clothes locked inside','Stopped mid-cycle','Did not start after payment','Water leaking','Plate / QR missing','Other'];
+const TSTAGES=['Reported','Steward checking','Technician booked','Fixed'];
+const DSTAGES=['Booked','Weighed & counted','Washing','Drying','Ready','Collected'];
+
+function fresh(){return{
+ tab:'machines',screen:'home',ann:true,rtab:'tasks',stew:'tickets',
+ scenario:{payFail:false,outage:false},
+ machines:[
+  {id:'PB-01',type:'washer',st:'running',left:22,total:36},
+  {id:'PB-02',type:'washer',st:'free'},
+  {id:'PB-03',type:'washer',st:'window',left:9},
+  {id:'PB-04',type:'washer',st:'expired',over:16},
+  {id:'PB-05',type:'washer',st:'broken',ticket:'T-1042'},
+  {id:'PB-06',type:'washer',st:'free'},
+  {id:'PD-1',type:'dryer',st:'running',left:12,total:40},
+  {id:'PD-2',type:'dryer',st:'free'}
+ ],
+ sel:null,res:null,manual:'',load:null,det:false,prog:null,run:null,queue:false,refundRef:null,
+ photo:null,movedBasket:null,report:{machine:'',issue:''},viewTicket:null,
+ tickets:[{id:'T-1042',machine:'PB-05',hostel:'Palash',issue:'Stopped mid-cycle',channel:'App',status:1,mine:false,created:'09:12',paid:false}],
+ nextT:1043,
+ baskets:[{n:1,item:null},{n:2,item:{who:'Room 305',since:'17:05',from:'PB-03'}},{n:3,item:null},{n:4,item:null},{n:5,item:null},{n:6,item:null},{n:7,item:null},{n:8,item:null}],
+ drops:[{id:'DG-311',who:'Room 108',kg:3.6,pcs:19,st:2,otp:'7710'}],
+ myDrop:null,dropKg:4,dropSlot:'Today 5–7 pm',
+ alerts:[
+  {t:'18:20',m:'PB-05 is being checked by the Laundry Steward. Expected fix today.'},
+  {t:'Mon',m:'Refund of ₹70 for PB-02 (did not start) reached your bank. Ref LR-2411-0193.'}
+ ],
+ unread:1
+}}
+let S=fresh();
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const now=()=>{const d=new Date();return d.toTimeString().slice(0,5)};
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600)}
+function alertMe(m){S.alerts.unshift({t:now(),m});S.unread++}
+function ann(...c){if(!S.ann)return'';return'<div class="ann">'+c.map(x=>`<span class="chip${/^H\d/.test(x)?' fr':''}">${esc(x)}</span>`).join('')+'</div>'}
+const M=id=>S.machines.find(m=>m.id===id);
+function go(screen,extra){Object.assign(S,extra||{});S.screen=screen;render();$('#screen').scrollTop=0}
+
+/* ---------- student screens ---------- */
+function mCard(m){
+ const un=S.scenario.outage&&m.st==='free';
+ let st='',extra='';
+ if(un){st='Unavailable · water work'}
+ else if(m.st==='free'){st='Free'}
+ else if(m.st==='running'){st=`Running · ${m.left} min left`;extra=`<div class="bar"><i style="width:${Math.round(100*(1-m.left/(m.total||36)))}%"></i></div>`}
+ else if(m.st==='window'){st=`Done · owner has ${m.left} min to collect`}
+ else if(m.st==='expired'){st=`Done ${m.over} min ago · can move to hold`}
+ else if(m.st==='broken'){const t=S.tickets.find(x=>x.id===m.ticket);st=`Out of order · ${t?TSTAGES[t.status]:'reported'}`}
+ else if(m.st==='mine'){st='Your wash'}
+ else if(m.st==='held'){st=S.res&&S.res.id===m.id?'Held for you':'Held'}
+ return `<button class="m ${un?'unavail':m.st}" data-act="open" data-id="${m.id}"><span class="row"><span class="plate">${m.id}</span><span class="foot">${m.type==='dryer'?'Dryer':'Washer'}</span></span><span class="st">${st}</span>${extra}</button>`;
+}
+const screens={
+ home(){
+  const w=S.machines.filter(m=>m.type==='washer'),d=S.machines.filter(m=>m.type==='dryer');
+  const free=w.filter(m=>m.st==='free').length;
+  let h='';
+  if(S.scenario.outage)h+=`<div class="banner warn"><div><b>Planned water work, Palash 18:30–20:30</b>Machines are paused and will not take payment until water is back. Posted by Estate yesterday.</div></div>${ann('④ Fix-Fast · outage notice','SOP-6')}`;
+  if(S.res){const left=Math.max(0,Math.round((S.res.ends-Date.now())/1000));h+=`<div class="card soft stack"><div class="row"><span><span class="label">Held for you</span><br><span class="plate">${S.res.id}</span></span><span class="big-num" style="font-size:1.6rem" data-countdown="${S.res.ends}">${fmt(left)}</span></div><button class="btn primary block" data-act="here">I'm at the machine</button><button class="btn ghost sm" data-act="cancelRes">Release hold</button>${ann('H7 · hold expires in 10 min')}</div>`}
+  if(S.run){h+=`<button class="card stack" style="text-align:left" data-act="toRun"><span class="label">Your wash</span><span class="row"><span class="plate">${S.run.id}</span><span>${S.run.left>0?S.run.left+' min left':'Done, collect now'}</span></span></button>`}
+  h+=`<div class="row"><h2 class="s">${S.scenario.outage?'0':free} of ${w.length} washers free</h2><span class="foot">updated just now</span></div>`;
+  if(!S.scenario.outage&&free===0)h+=`<div class="banner info"><div><b>Next free in ~9 min (PB-03)</b><button class="btn sm" data-act="queue" style="margin-top:6px">${S.queue?'You are 1st in queue':'Notify me when one is free'}</button></div></div>`;
+  h+=ann('② Status at the moment of decision','HMW-2');
+  h+=`<div class="mlist">${w.map(mCard).join('')}</div><div class="label">Dryers</div><div class="mlist">${d.map(mCard).join('')}</div>`;
+  h+=`<div class="card soft foot">Other block: <b>Block A</b> 1 of 6 washers free</div>`;
+  return h;
+ },
+ machine(){
+  const m=M(S.sel);let h=`<button class="btn ghost sm" data-act="back" style="align-self:flex-start">← Machines</button><div class="center"><span class="plate big">${m.id}</span></div>`;
+  if(S.scenario.outage&&m.st==='free'){return h+`<div class="banner warn"><div><b>Paused for water work</b>This machine will not take payment until 20:30. You'll get an alert when it's back.</div></div>`}
+  if(m.st==='free'){
+   h+=`<h2 class="s center">Free now</h2><p class="lead center">${m.type==='dryer'?'Dryer · ₹20 · about 40 min':'Washer · Normal ₹70 · Super ₹120'}</p>
+   <button class="btn primary block" data-act="reserve">Hold for 10 min and pay from my room</button>
+   <button class="btn block" data-act="hereNow">I'm already at the machine</button>${ann('② Sure-Start · pay from room, no mobile signal needed','HMW-1')}`;
+  }else if(m.st==='held'){h+=`<h2 class="s center">Held for you</h2><p class="lead center">Reach the machine before the hold ends.</p><button class="btn primary block" data-act="here">I'm at the machine</button>`}
+  else if(m.st==='running'){h+=`<h2 class="s center">Running · ${m.left} min left</h2><button class="btn block" data-act="queue">${S.queue?'You are in the queue':'Notify me when a washer is free'}</button>`}
+  else if(m.st==='window'){h+=`<h2 class="s center">Done · owner's collect window</h2><p class="lead center">The owner was alerted 5 min before and at the end. They have <b>${m.left} min</b> left to collect.</p><button class="btn block" data-act="queue">${S.queue?'You are in the queue':'Notify me when it is free'}</button>${ann('③ Fair Handover','H3 · 15-min collect window')}`}
+  else if(m.st==='expired'){h+=`<h2 class="s center">Done ${m.over} min ago</h2><p class="lead center">The owner's 15-min window is over and they were alerted twice. You can move their clothes to the hold shelf.</p><button class="btn primary block" data-act="moveHold">Move clothes to hold shelf</button>${ann('③ Fair Handover','H4 · photo + basket number')}`}
+  else if(m.st==='broken'){const t=S.tickets.find(x=>x.id===m.ticket);h+=`<h2 class="s center">Out of order</h2>${ticketTimeline(t)}<p class="foot center">Reported by another resident. You don't need to report it again.</p>`}
+  return h;
+ },
+ confirm(){
+  const m=M(S.sel);
+  return `<h2 class="s">Check the plate on the door</h2><p class="lead">You are about to pay for this machine. Is this the number engraved on its door?</p><div class="center"><span class="plate big">${m.id}</span></div>
+  <button class="btn primary block" data-act="plateYes">Yes, that's the one</button><button class="btn block" data-act="plateNo">No, the door shows a different number</button>
+  ${ann('② Sure-Start','H1 · confirm machine number')}<p class="foot">Plates are engraved and also carry an NFC tag, so a missing QR sticker no longer hides which machine is which.</p>`;
+ },
+ manual(){
+  return `<h2 class="s">Which machine are you at?</h2><p class="lead">Type the number on the engraved plate, or hold your phone to the NFC tag beside it.</p>
+  <input type="text" id="manualIn" placeholder="e.g. PB-06" value="${esc(S.manual)}" aria-label="Machine number"><button class="btn primary block" data-act="manualGo">Use this machine</button>
+  <div class="banner info"><div>The mismatch is logged for the Laundry Steward's weekly plate and QR check.</div></div>${ann('SOP-7 · weekly plate & QR audit')}`;
+ },
+ load(){
+  return `<h2 class="s">Quick load check</h2><p class="lead">Most breakdowns here come from overloading and too much detergent.</p>
+  <div class="label">Load size</div>
+  <button class="opt" data-act="load" data-v="half" aria-pressed="${S.load==='half'}"><span class="grow"><b>Half drum</b><br><span class="foot">Up to ~4 kg</span></span></button>
+  <button class="opt" data-act="load" data-v="full" aria-pressed="${S.load==='full'}"><span class="grow"><b>Full drum, not packed</b><br><span class="foot">Leave a hand's width at the top</span></span></button>
+  <label class="opt" for="detCk"><input type="checkbox" id="detCk" ${S.det?'checked':''}><span class="grow"><b>I used one cap of detergent, no extra bleach</b></span></label>
+  <button class="btn primary block" data-act="loadNext" ${S.load&&S.det?'':'disabled'}>Continue</button>
+  ${ann('H2 · load & detergent check','Technician: top fault causes')}`;
+ },
+ program(){
+  const isD=M(S.sel).type==='dryer';
+  if(isD){S.prog={k:'dryer',name:'Dryer',price:20,min:40};return screens.pay()}
+  return `<h2 class="s">Choose a programme</h2>${PROGS.map(p=>`<button class="opt" data-act="prog" data-k="${p.k}" aria-pressed="${S.prog&&S.prog.k===p.k}"><span class="grow"><b>${p.name}</b><br><span class="foot">about ${p.min} min</span></span><span class="price">₹${p.price}</span></button>`).join('')}
+  <div class="banner info"><div><b>Weekday mornings 8–11 am:</b> Normal wash ₹50 (proposed off-peak price)</div></div>
+  <button class="btn primary block" data-act="toPay" ${S.prog?'':'disabled'}>Continue to pay</button><p class="foot">Normal and Super prices are what the Laundry Crew app charges today. The off-peak price is our proposal.</p>`;
+ },
+ pay(){
+  const m=M(S.sel);
+  return `<h2 class="s">Pay ₹${S.prog.price}</h2><div class="card stack"><div class="row"><span>Machine</span><span class="plate">${m.id}</span></div><div class="row"><span>Programme</span><b>${S.prog.name}</b></div><div class="row"><span>Pays over</span><b>Campus Wi-Fi</b></div></div>
+  <div class="banner ok"><div><b>Start or refund, guaranteed</b>If ${m.id} does not start within 2 minutes, your money comes back automatically. You don't have to ask.</div></div>
+  <button class="btn primary block" data-act="payNow">Pay ₹${S.prog.price} with UPI</button>${ann('② Sure-Start · auto-refund','SOP-4','DP2 · recovery by default')}`;
+ },
+ starting(){return `<h2 class="s center">Waiting for ${S.sel} to start…</h2><div class="spin" role="status" aria-label="Waiting"></div><p class="lead center">Payment received. Checking the machine's start signal (up to 2 min).</p>${ann('Backstage · start-signal check')}`},
+ refund(){
+  return `<div class="banner bad"><div><b>${S.sel} didn't start</b>The machine did not confirm the start, so we stopped here.</div></div>
+  <div class="card stack center"><span class="label">Refund started automatically</span><span class="big-num">₹${S.prog.price}</span><span class="foot">Ref ${S.refundRef} · back in your bank within 24 h</span></div>
+  <p class="lead">The Laundry Steward has been told about ${S.sel}. You don't need to report it.</p>
+  <button class="btn primary block" data-act="back">Pick another machine</button>${ann('② Sure-Start · auto-refund','④ ticket auto-created','F1 closed')}`;
+ },
+ running(){
+  const r=S.run,p=r.left/r.total,C=2*Math.PI*62;
+  return `<div class="center"><span class="plate">${r.id}</span> <span class="foot">${r.prog}</span></div>
+  <svg class="ring" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="62" stroke="var(--line)"/><circle cx="75" cy="75" r="62" stroke="var(--accent)" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}" transform="rotate(-90 75 75)" stroke-linecap="round"/><text x="75" y="80" text-anchor="middle" font-family="Outfit" font-size="30" font-weight="700" fill="var(--ink)">${r.left}</text><text x="75" y="100" text-anchor="middle" font-size="11" fill="var(--muted)">min left</text></svg>
+  <p class="lead center">We'll alert you 5 min before the end and when it's done. You then have 15 min to collect.</p>
+  <div class="card soft stack"><span class="label">Demo controls</span><div class="pill-row"><button class="btn sm" data-act="ff5">Skip to 5 min left</button><button class="btn sm" data-act="ffEnd">Skip to the end</button></div></div>
+  <button class="btn ghost sm" data-act="reportThis">Something's wrong with ${r.id}?</button>${ann('③ Fair Handover · alerts at −5 and 0 min')}`;
+ },
+ collect(){
+  const isD=S.run.id.startsWith('PD');
+  return `<div class="banner hold"><div><b>${S.run.id} is done</b>Please collect within <span data-countdown="${S.run.windowEnds}">15:00</span>. After that, the next resident may move your clothes to the hold shelf.</div></div>
+  <button class="btn primary block" data-act="collected">I've collected my clothes</button>
+  ${isD?'':`<div class="card stack"><span class="label">Next: dry</span><div class="row"><span><span class="plate">PD-2</span> free · ₹20</span><button class="btn sm" data-act="toDryer">Use PD-2</button></div><p class="foot">Or hang them on the numbered racks in Block B. The steward clears unclaimed items daily to lost & found.</p></div>`}
+  ${ann('③ Fair Handover','H3 · 15-min window','⑤ Dry Right')}`;
+ },
+ finished(){return `<div class="center stack"><span class="big-num" style="color:var(--ok)">✓</span><h2 class="s">All done</h2><p class="lead">One trip, no chasing.</p><button class="btn primary block" data-act="home">Back to machines</button></div>`},
+ moveHold(){
+  return `<h2 class="s">Move clothes to the hold shelf</h2><p class="lead">The owner is told exactly where their clothes are.</p>
+  <div class="label">1 · Take a photo of the clothes</div><label class="photo" for="photoIn">${S.photo?`<img src="${S.photo}" alt="Photo of moved clothes">`:'Tap to add a photo'}</label><input type="file" id="photoIn" accept="image/*" hidden>
+  <div class="label">2 · Put them in this basket</div><div class="card row"><span>Clean basket on the shelf next to the machines</span><span class="plate">B-${nextBasket()}</span></div>
+  <button class="btn primary block" data-act="moveConfirm">Done, clothes are in B-${nextBasket()}</button><p class="foot">A photo is optional in this demo. In the real service it protects both of you if something goes missing.</p>${ann('H4 · photo + basket number','SOP-2')}`;
+ },
+ moved(){return `<div class="banner ok"><div><b>Moved to basket B-${S.movedBasket}</b>The owner got an alert with the basket number. ${S.sel} is yours now.</div></div><button class="btn primary block" data-act="useMoved">Use ${S.sel}</button><button class="btn block" data-act="home">Back to machines</button>`},
+ help(){
+  const mine=S.tickets.filter(t=>t.mine);
+  return `<h2 class="s">Report a problem</h2><p class="lead">One place for every laundry problem. Guards log complaints into the same list.</p>
+  <label class="label" for="repM">Machine</label><select id="repM"><option value="">Choose…</option>${S.machines.map(m=>`<option ${S.report.machine===m.id?'selected':''}>${m.id}</option>`).join('')}<option ${S.report.machine==='Drying rack'?'selected':''}>Drying rack</option></select>
+  <div class="label">What happened?</div><div class="stack">${ISSUES.map(i=>`<button class="opt" data-act="issue" data-v="${esc(i)}" aria-pressed="${S.report.issue===i}">${esc(i)}</button>`).join('')}</div>
+  <button class="btn primary block" data-act="submitReport" ${S.report.machine&&S.report.issue?'':'disabled'}>Send to Laundry Steward</button>
+  ${ann('④ Fix-Fast · one Report channel','HMW-4')}
+  ${mine.length?`<div class="label">My reports</div>${mine.map(t=>`<button class="opt" data-act="viewTicket" data-id="${t.id}"><span class="grow"><b>${t.id} · ${t.machine}</b><br><span class="foot">${esc(t.issue)}</span></span><span class="stat s${t.status}">${TSTAGES[t.status]}</span></button>`).join('')}`:''}
+  <div class="card soft foot"><b>Our promise (published on every machine):</b> steward responds within 2 h · fixed within 24 h · parts within 48 h · any failed paid cycle refunded automatically.</div>`;
+ },
+ ticket(){const t=S.tickets.find(x=>x.id===S.viewTicket);return `<button class="btn ghost sm" data-act="tab" data-v="help" style="align-self:flex-start">← Reports</button><h2 class="s">${t.id} · ${t.machine}</h2><p class="lead">${esc(t.issue)} · reported ${t.created} via ${t.channel}</p>${ticketTimeline(t)}<p class="foot">Updates arrive as alerts. Try the steward desk on the right to move this ticket forward.</p>${ann('④ Fix-Fast · status visible to student','SOP-1')}`},
+ dropgo(){
+  if(S.myDrop)return dropStatus();
+  const est=Math.round(S.dropKg*50);
+  return `<h2 class="s">Drop &amp; Go</h2><p class="lead">Wash, dry and fold at the Laundry Desk. Ready in 24–48 h.</p>
+  <div class="card stack"><div class="row"><span class="label">About how much?</span><b class="price">${S.dropKg.toFixed(1)} kg</b></div><input type="range" id="kgIn" min="1" max="8" step="0.5" value="${S.dropKg}" aria-label="Weight in kg">
+  <div class="row"><span>Estimate at ₹50/kg</span><span class="price">₹${est}</span></div><div class="row foot"><span>Outside laundry today (~₹100/kg)</span><span class="price">₹${Math.round(S.dropKg*100)}</span></div></div>
+  <div class="label">Drop-off slot at the desk</div>${['Today 5–7 pm','Tomorrow 9–11 am'].map(s=>`<button class="opt" data-act="slot" data-v="${s}" aria-pressed="${S.dropSlot===s}">${s}</button>`).join('')}
+  <button class="btn primary block" data-act="bookDrop">Book drop-off</button>
+  <p class="foot">Final price is set when the steward weighs your bag in front of you. Pressing add-on available.</p>${ann('⑤ Drop & Go','HMW-6','uses off-peak machine time')}`;
+ },
+ alerts(){S.unread=0;return `<h2 class="s">Alerts</h2><div class="alerts">${S.alerts.map(a=>`<div class="alert"><div class="time">${a.t}</div>${esc(a.m)}</div>`).join('')}</div>${ann('Information reaches the student (DP3)')}`}
+};
+function dropStatus(){
+ const d=S.myDrop;
+ return `<h2 class="s">Drop &amp; Go · ${d.id}</h2><div class="card stack center"><span class="label">Show this OTP at the desk</span><span class="otp">${d.otp}</span><span class="foot">${d.st===0?`Drop-off: ${d.slot}`:`${d.kg} kg · ${d.pcs} pieces · ₹${Math.round(d.kg*50)}`}</span></div>
+ <ul class="timeline">${DSTAGES.map((s,i)=>`<li class="${i<d.st?'done':i===d.st?'now done':''}"><span class="dot">${i<=d.st?'✓':i+1}</span><span><span class="t">${s}</span>${i===1?'<br><span class="d">Weighed and counted in front of you, confirmed with OTP</span>':''}</span></li>`).join('')}</ul>
+ ${d.st===0?`<p class="foot">Next step happens at the Laundry Desk. Use the steward desk on the right to play it.</p>`:''}${ann('H5 · weigh & count in front of you','SOP-3')}`;
+}
+function ticketTimeline(t){
+ const extra=['Logged with photos of the fault','Steward responds within 2 h on campus','LG technician with parts · within 24–48 h','Any failed paid cycle refunded automatically'];
+ return `<ul class="timeline">${TSTAGES.map((s,i)=>`<li class="${i<t.status?'done':i===t.status?'now done':''}"><span class="dot">${i<=t.status?'✓':i+1}</span><span><span class="t">${s}</span><br><span class="d">${i===2&&t.slot?t.slot:extra[i]}</span></span></li>`).join('')}</ul>`;
+}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function nextBasket(){const b=S.baskets.find(x=>!x.item);return b?b.n:9}
+function newTicket(machine,issue,channel,mine,hostel){const t={id:'T-'+(S.nextT++),machine,issue,channel,status:0,mine,created:now(),paid:false,hostel:hostel||'Palash'};S.tickets.unshift(t);const m=M(machine);if(m&&m.st==='free'){m.st='broken';m.ticket=t.id}return t}
+
+/* ---------- right panel ---------- */
+function rightTabs(){return [['tasks','Test script'],['stew','Laundry Steward desk'],['notes','What is new']].map(([k,l])=>`<button role="tab" aria-selected="${S.rtab===k}" data-act="rtab" data-v="${k}">${l}</button>`).join('')}
+const right={
+ tasks(){return `<h3>5-minute test script</h3><p class="lead">Read each task aloud. Don't help. Note where the person hesitates, what they say, and whether they finish.</p>
+ <ol class="tasks">
+ <li><b>Start a normal wash.</b>"It's Saturday evening. Get a normal wash going in Block B." <span class="foot">Watch: do they read the plate check, or tap through it?</span></li>
+ <li><b>Payment doesn't start the machine.</b>Turn on "Payment fails" below, then ask them to wash on PB-06. "What happened to your money? What would you do now?"</li>
+ <li><b>Someone's clothes are in the machine.</b>"PB-04 has someone's finished load. What do you do?" <span class="foot">Ask: would you feel OK using the hold shelf? Would you mind your clothes being moved?</span></li>
+ <li><b>Report a broken machine.</b>"Your machine stopped mid-wash. Tell someone." Then move the ticket on the steward desk and ask: "Is this enough information?"</li>
+ <li><b>Drop &amp; Go.</b>"You have no time this week. Get your clothes washed." <span class="foot">Ask: would you pay ₹50/kg? What would make you trust it?</span></li>
+ </ol>
+ <div class="card soft stack"><span class="label">Scenario switches</span>
+ <label class="toggle"><input type="checkbox" id="scPay" ${S.scenario.payFail?'checked':''}> Payment fails to start the machine</label>
+ <label class="toggle"><input type="checkbox" id="scOut" ${S.scenario.outage?'checked':''}> Planned water outage in Palash</label></div>
+ <div class="card stack"><span class="label">After the tasks, ask</span><ol class="tasks" style="gap:4px"><li>Which step felt slow or unnecessary?</li><li>The plate check and load check add a few seconds. Worth it?</li><li>Is a 15-minute collect window fair? Longer or shorter?</li><li>What would you change first?</li></ol></div>`},
+ stew(){
+  const sub=[['tickets','Tickets'],['hold','Hold shelf'],['drop','Drop & Go'],['guard','Guard log']].map(([k,l])=>`<button aria-pressed="${S.stew===k}" data-act="stew" data-v="${k}">${l}</button>`).join('');
+  return `<div class="row" style="flex-wrap:wrap"><h3>Laundry Steward desk · Palash &amp; Kadam</h3><span class="foot">On campus 8 am–8 pm</span></div><div class="subtabs">${sub}</div>${stewViews[S.stew]()}`;
+ },
+ notes(){return `<h3>What is new in LaundryLoop</h3><p class="lead">Each building block closes a failure point from our research.</p>
+ <div class="legend">
+ <div><b>① Laundry Steward + Desk</b><br>One on-campus owner for every handoff (RACI: accountable for 7 of 14 activities).</div>
+ <div><b>② Sure-Start payments</b><br>Pay from room, confirm the plate, automatic refund if no start in 2 min. Closes <b>F1</b> (70% hit a pay-to-start failure).</div>
+ <div><b>③ Fair Handover</b><br>Alerts at −5/0 min, 15-min window, hold shelf with numbered baskets, queue. Closes <b>F2</b> (52.5% find left-over loads).</div>
+ <div><b>④ Fix-Fast loop</b><br>One report channel, visible status, linked refunds, SLA, parts kit, Parijat slot, outage notices. Closes <b>F3</b> (75% unsure whom to contact).</div>
+ <div><b>⑤ Drop &amp; Go + Dry Right</b><br>Wash-dry-fold at ₹50/kg on off-peak time; +5 dryers; managed racks. Answers 80% interest in pickup and 65% drying failures.</div>
+ </div>
+ <h3>Friction we add on purpose</h3>
+ <div class="tbl-wrap"><table><thead><tr><th>Hindrance</th><th>Costs the student</th><th>Prevents</th></tr></thead><tbody>
+ <tr><td>H1 Confirm the plate number</td><td class="num">~2 s</td><td>Paying for the wrong machine</td></tr>
+ <tr><td>H2 Load &amp; detergent check</td><td class="num">~3 s</td><td>Blocked filters, faults</td></tr>
+ <tr><td>H3 15-min collect window</td><td class="num">≤15 min</td><td>Strangers handling your clothes</td></tr>
+ <tr><td>H4 Photo + basket number</td><td class="num">~15 s</td><td>"Who moved my clothes?" disputes</td></tr>
+ <tr><td>H5 Weigh &amp; count with OTP</td><td class="num">~2 min</td><td>Lost-piece disputes</td></tr>
+ <tr><td>H6 Fixed escorted Parijat repair slot</td><td class="num">wait for slot</td><td>Safety and privacy risks</td></tr>
+ <tr><td>H7 Hold expires after 10 min</td><td class="num">be on time</td><td>Machines blocked by no-shows</td></tr>
+ </tbody></table></div>
+ <p class="foot">Survey figures come from a simulated survey (n = 40), permitted by the instructor for this course project. PD1.402 Service Design, IIIT-H, Monsoon 2026.</p>`}
+};
+const stewViews={
+ tickets(){
+  const rows=S.tickets.map(t=>{let a='';
+   if(t.status===0)a=`<button class="btn sm primary" data-act="tAck" data-id="${t.id}">Acknowledge</button>`;
+   else if(t.status===1)a=`<button class="btn sm primary" data-act="tFix" data-id="${t.id}">Fixed on first line</button> <button class="btn sm" data-act="tTech" data-id="${t.id}">Book LG technician</button>`;
+   else if(t.status===2)a=`<button class="btn sm primary" data-act="tFix" data-id="${t.id}">Mark fixed</button>`;
+   else a=`<span class="foot">Closed${t.paid?' · refund sent':''}</span>`;
+   return `<tr><td class="num">${t.id}</td><td><span class="plate">${esc(t.machine)}</span><br><span class="foot">${esc(t.hostel)}</span></td><td>${esc(t.issue)}<br><span class="foot">via ${esc(t.channel)} · ${t.created}</span>${t.slot?`<br><span class="foot">${esc(t.slot)}</span>`:''}</td><td><span class="stat s${t.status}">${TSTAGES[t.status]}</span></td><td>${a}</td></tr>`}).join('');
+  return `<p class="lead">Every complaint lands here, whether it came from the app, the machine QR, the guard desk or the payment system. Target: respond within 2 h.</p><div class="tbl-wrap"><table><thead><tr><th>Ticket</th><th>Machine</th><th>Issue</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>${ann('① Steward owns first-line fixes','SOP-1','SOP-5')}`;
+ },
+ hold(){
+  return `<p class="lead">Clean numbered baskets beside the machines. Checked at 12:00 and 20:00; unclaimed after 48 h go to lost &amp; found.</p><div class="shelf">${S.baskets.map(b=>`<div class="basket ${b.item?'full':''}"><span class="n">B-${b.n}</span>${b.item?`<span>${esc(b.item.who)}</span><span class="foot">from ${b.item.from} · ${b.item.since}</span><button class="btn sm" data-act="bReturn" data-n="${b.n}">Owner collected</button>`:'<span class="foot">Empty</span>'}</div>`).join('')}</div>${ann('③ Fair Handover','SOP-2')}`;
+ },
+ drop(){
+  const list=[...(S.myDrop?[S.myDrop]:[]),...S.drops];
+  const rows=list.map(d=>{let a='';
+   if(d.st===0)a=`<div class="form-grid"><label>Weight (kg)<input type="number" id="w_${d.id}" min="0.5" step="0.1" value="${S.dropKg}"></label><label>Pieces<input type="number" id="p_${d.id}" min="1" value="23"></label></div><button class="btn sm primary" data-act="dWeigh" data-id="${d.id}" style="margin-top:6px">Weighed &amp; counted with student · OTP ${d.otp}</button>`;
+   else if(d.st<4)a=`<button class="btn sm primary" data-act="dNext" data-id="${d.id}">Mark ${DSTAGES[d.st+1].toLowerCase()}</button>`;
+   else if(d.st===4)a=`<button class="btn sm primary" data-act="dNext" data-id="${d.id}">Returned against OTP</button>`;
+   else a='<span class="foot">Collected</span>';
+   return `<tr><td class="num">${d.id}</td><td>${esc(d.who)}</td><td class="num">${d.st>0?d.kg+' kg · '+d.pcs+' pcs':'—'}</td><td>${DSTAGES[d.st]}</td><td>${a}</td></tr>`}).join('');
+  return `<p class="lead">Washed during off-peak hours on the block machines. Every bag is weighed and counted in front of the student.</p><div class="tbl-wrap"><table><thead><tr><th>Order</th><th>Resident</th><th>Bag</th><th>Stage</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>${ann('⑤ Drop & Go','H5','SOP-3')}`;
+ },
+ guard(){
+  return `<p class="lead">Guards no longer keep complaints in their heads. They log them here and the steward takes over.</p>
+  <div class="form-grid"><label>Hostel<select id="gH"><option>Palash</option><option>Bakul</option><option>Kadam</option><option>Parijat</option></select></label><label>Machine<input type="text" id="gM" placeholder="e.g. PJ-04"></label><label>Issue<select id="gI">${ISSUES.map(i=>`<option>${esc(i)}</option>`).join('')}</select></label></div>
+  <button class="btn primary" data-act="gLog">Log complaint</button>
+  <p class="foot">Parijat tickets that need the LG technician are booked into the daily 11:00–13:00 slot, with the warden informed and the steward as escort.</p>${ann('④ one complaint log','H6 · Parijat slot')}`;
+ }
+};
+
+/* ---------- render ---------- */
+function render(){
+ const scr=S.tab==='machines'?S.screen:(S.tab==='help'&&S.screen==='ticket'?'ticket':S.tab);
+ $('#screen').innerHTML=screens[scr]?screens[scr]():screens.home();
+ $('#nav').innerHTML=[['machines','◎','Machines'],['dropgo','▣','Drop & Go'],['help','!','Report'],['alerts','◔','Alerts']].map(([k,i,l])=>`<button data-act="tab" data-v="${k}" ${S.tab===k?'aria-current="page"':''}><span class="ico">${i}</span>${l}${k==='alerts'&&S.unread?`<span class="badge">${S.unread}</span>`:''}</button>`).join('');
+ $('#rtabs').innerHTML=rightTabs();
+ $('#right').innerHTML=right[S.rtab]();
+ $('#annToggle').checked=S.ann;
+ tick();
+}
+function tick(){document.querySelectorAll('[data-countdown]').forEach(el=>{const s=Math.max(0,Math.round((+el.dataset.countdown-Date.now())/1000));el.textContent=fmt(s)});$('#clock').textContent=now();
+ if(S.res&&Date.now()>S.res.ends){const r=M(S.res.id);if(r&&r.st==='held')r.st='free';S.res=null;alertMe('Your 10-minute hold ended, so the machine was released.');render()}}
+const ticker=setInterval(tick,1000);
+
+/* ---------- actions ---------- */
+function startWash(){
+ const m=M(S.sel);
+ if(S.res){const r=M(S.res.id);if(r&&r.st==='held'&&r.id!==m.id)r.st='free';S.res=null}
+ if(S.scenario.payFail){S.refundRef='LR-'+Math.floor(1000+Math.random()*8999)+'-'+Math.floor(100+Math.random()*899);
+  const t=newTicket(m.id,'Did not start after payment','Payment system (automatic)',false);t.paid=true;m.st='broken';m.ticket=t.id;
+  alertMe(`Refund of ₹${S.prog.price} started for ${m.id}. Ref ${S.refundRef}.`);go('refund');return}
+ m.st='mine';S.run={id:m.id,prog:S.prog.name,left:S.prog.min,total:S.prog.min};S.res=null;go('running');
+}
+const A={
+ tab(e){S.tab=e.dataset.v;S.screen=S.tab==='machines'?'home':S.tab;render()},
+ home(){S.tab='machines';go('home')},
+ back(){go('home')},
+ open(e){const m=M(e.dataset.id);if(m.st==='mine'){go(S.run&&S.run.left>0?'running':'collect');return}go('machine',{sel:m.id})},
+ reserve(){S.res={id:S.sel,ends:Date.now()+600000};M(S.sel).st='held';toast(`${S.sel} is held for 10 minutes`);go('home')},
+ cancelRes(){const m=M(S.res.id);if(m.st==='held')m.st='free';S.res=null;render()},
+ here(){S.sel=S.res.id;go('confirm')},
+ hereNow(){go('confirm')},
+ plateYes(){const m=M(S.sel);if(m.type==='dryer'){S.prog={k:'dryer',name:'Dryer',price:20,min:40};go('pay')}else go('load',{load:null,det:false,prog:null})},
+ plateNo(){go('manual',{manual:''})},
+ manualGo(){const v=($('#manualIn').value||'').trim().toUpperCase();const m=M(v);if(!m){toast('No machine with that number in Block B');return}if(m.st!=='free'&&m.st!=='held'){toast(`${v} is not free right now`);return}
+  toast('Mismatch logged for the steward');S.sel=v;go('load',{load:null,det:false,prog:null})},
+ load(e){S.load=e.dataset.v;render()},
+ loadNext(){go('program')},
+ prog(e){S.prog=PROGS.find(p=>p.k===e.dataset.k);render()},
+ toPay(){go('pay')},
+ payNow(){go('starting');setTimeout(startWash,1600)},
+ toRun(){go(S.run.left>0?'running':'collect')},
+ ff5(){S.run.left=5;alertMe(`${S.run.id}: 5 minutes left. Head down soon.`);render()},
+ ffEnd(){S.run.left=0;S.run.windowEnds=Date.now()+900000;alertMe(`${S.run.id} is done. Please collect within 15 min.`);go('collect')},
+ collected(){M(S.run.id).st='free';S.run=null;go('finished')},
+ toDryer(){const m=M(S.run.id);m.st='free';S.run=null;S.sel='PD-2';go('confirm')},
+ queue(){S.queue=true;toast('You are 1st in the Block B queue');render()},
+ moveHold(){go('moveHold',{photo:null})},
+ moveConfirm(){const n=nextBasket();const b=S.baskets.find(x=>x.n===n);if(b)b.item={who:'Room 117',since:now(),from:S.sel};const m=M(S.sel);m.st='free';delete m.over;S.movedBasket=n;go('moved')},
+ useMoved(){go('confirm')},
+ reportThis(){S.report={machine:S.run.id,issue:''};S.tab='help';S.screen='help';render()},
+ issue(e){S.report.issue=e.dataset.v;render()},
+ submitReport(){const t=newTicket(S.report.machine,S.report.issue,'App',true);if(S.run&&S.run.id===S.report.machine){t.paid=true;M(S.run.id).st='broken';M(S.run.id).ticket=t.id;S.run=null}
+  S.report={machine:'',issue:''};toast(`${t.id} sent to the Laundry Steward`);S.viewTicket=t.id;S.tab='help';go('ticket')},
+ viewTicket(e){S.viewTicket=e.dataset.id;go('ticket')},
+ slot(e){S.dropSlot=e.dataset.v;render()},
+ bookDrop(){S.myDrop={id:'DG-'+(312+Math.floor(Math.random()*80)),who:'Room 214 (you)',kg:S.dropKg,pcs:0,st:0,otp:String(Math.floor(1000+Math.random()*8999)),slot:S.dropSlot};toast('Drop-off booked');render()},
+ rtab(e){S.rtab=e.dataset.v;render()},
+ stew(e){S.stew=e.dataset.v;render()},
+ tAck(e){const t=S.tickets.find(x=>x.id===e.dataset.id);t.status=1;if(t.mine)alertMe(`${t.id}: the Laundry Steward is checking ${t.machine}.`);render()},
+ tTech(e){const t=S.tickets.find(x=>x.id===e.dataset.id);t.status=2;t.slot=t.hostel==='Parijat'?'Technician booked for tomorrow 11:00–13:00 slot · warden informed · steward escorts':'LG technician booked for tomorrow morning with parts';if(t.mine)alertMe(`${t.id}: ${t.slot}.`);render()},
+ tFix(e){const t=S.tickets.find(x=>x.id===e.dataset.id);t.status=3;const m=M(t.machine);if(m&&m.st==='broken'){m.st='free';delete m.ticket}
+  if(t.mine){alertMe(`${t.id}: ${t.machine} is fixed.${t.paid?' The failed wash was refunded automatically.':''}`)}toast(`${t.id} closed${t.paid?' · refund sent':''}`);render()},
+ bReturn(e){S.baskets.find(b=>b.n===+e.dataset.n).item=null;render()},
+ dWeigh(e){const id=e.dataset.id;const d=(S.myDrop&&S.myDrop.id===id)?S.myDrop:S.drops.find(x=>x.id===id);d.kg=Math.max(.5,+$('#w_'+id).value||S.dropKg);d.pcs=Math.max(1,+$('#p_'+id).value||1);d.st=1;if(d===S.myDrop)alertMe(`${d.id}: ${d.kg} kg, ${d.pcs} pieces received at the desk. ₹${Math.round(d.kg*50)}.`);render()},
+ dNext(e){const id=e.dataset.id;const d=(S.myDrop&&S.myDrop.id===id)?S.myDrop:S.drops.find(x=>x.id===id);d.st=Math.min(5,d.st+1);if(d===S.myDrop)alertMe(`${d.id}: ${DSTAGES[d.st]}.`);render()},
+ gLog(){const h=$('#gH').value,m=($('#gM').value||'').trim().toUpperCase()||'(not given)',i=$('#gI').value;newTicket(m,i,'Guard desk',false,h);S.stew='tickets';toast('Logged. The steward has it now.');render()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b)}});
+document.addEventListener('change',e=>{
+ if(e.target.id==='annToggle'){S.ann=e.target.checked;render()}
+ else if(e.target.id==='detCk'){S.det=e.target.checked;render()}
+ else if(e.target.id==='repM'){S.report.machine=e.target.value;render()}
+ else if(e.target.id==='scPay'){S.scenario.payFail=e.target.checked;toast(S.scenario.payFail?'Next payment will fail to start the machine':'Payments work normally')}
+ else if(e.target.id==='scOut'){S.scenario.outage=e.target.checked;if(S.scenario.outage)alertMe('Planned water work in Palash 18:30–20:30. Machines paused; no payments will be taken.');render()}
+ else if(e.target.id==='photoIn'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{S.photo=r.result;render()};r.readAsDataURL(e.target.files[0])}
+});
+document.addEventListener('input',e=>{if(e.target.id==='kgIn'){S.dropKg=+e.target.value;const sc=$('#screen').scrollTop;render();$('#screen').scrollTop=sc;const k=$('#kgIn');if(k)k.focus()}});
+$('#resetBtn').addEventListener('click',()=>{const a=S.ann;S=fresh();S.ann=a;render();toast('Demo reset')});
+render();
+}
+</script>
+</body></html>
